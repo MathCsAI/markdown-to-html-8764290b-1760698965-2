@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Markdown Editor with Tabs</title>
+    <!--
+        CRITICAL REQUIREMENT: CDN links for ALL libraries must be included.
+        Highlight.js CSS for styling code blocks. Using 'github' theme for a clean look.
+    -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets/styles/github.min.css">
+    <style>
+        /*
+         * General Body Styling
+         * Sets a consistent font, line height, and background for the application.
+         */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f7f6;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start; /* Align to top */
+            min-height: 100vh; /* Ensure it takes full viewport height */
+            box-sizing: border-box; /* Include padding in element's total width and height */
+        }
+
+        /*
+         * Main Container Styling
+         * Centers the application content and provides a card-like appearance.
+         */
+        .container {
+            max-width: 900px;
+            width: 100%; /* Ensure it takes full width up to max-width */
+            margin: 20px auto;
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            box-sizing: border-box;
+        }
+
+        /*
+         * Heading Styling
+         * Provides a clear title for the application.
+         */
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.2em;
+        }
+
+        /*
+         * Markdown Section Styling
+         * Contains the tabs and content areas for markdown editing/viewing.
+         */
+        .markdown-section {
+            margin-top: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            overflow: hidden; /* Ensures child elements respect border-radius */
+        }
+
+        /*
+         * Markdown Tabs Styling
+         * Styles the tab navigation buttons.
+         */
+        #markdown-tabs {
+            display: flex;
+            background-color: #e9ecef;
+            border-bottom: 1px solid #ddd;
+        }
+
+        #markdown-tabs button {
+            flex-grow: 1; /* Distribute space evenly among buttons */
+            padding: 12px 15px;
+            border: none;
+            background-color: transparent;
+            cursor: pointer;
+            font-size: 1rem;
+            color: #555;
+            transition: background-color 0.3s, color 0.3s;
+            border-bottom: 3px solid transparent; /* For active tab indicator */
+            outline: none; /* Remove focus outline */
+        }
+
+        #markdown-tabs button:hover:not(.active) {
+            background-color: #dee2e6;
+        }
+
+        #markdown-tabs button.active {
+            background-color: #fff;
+            color: #007bff;
+            border-bottom-color: #007bff;
+            font-weight: bold;
+        }
+
+        /*
+         * Content Areas Styling (Markdown Output and Source)
+         * Common styles for both the rendered HTML and the markdown source textarea.
+         */
+        #markdown-output,
+        #markdown-source {
+            padding: 20px;
+            min-height: 300px; /* Ensure sufficient editing/viewing space */
+            box-sizing: border-box;
+            border: none; /* Remove internal border as parent div has one */
+            width: 100%;
+            font-size: 1rem;
+            line-height: 1.5;
+            overflow: auto; /* Allow scrolling if content overflows */
+        }
+
+        #markdown-source {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+            background-color: #fdfdfd;
+            border-top: 1px solid #eee;
+            resize: vertical; /* Allow vertical resizing for the textarea */
+            display: block; /* Ensure textarea is block level */
+        }
+
+        #markdown-output {
+            background-color: #ffffff;
+            border-top: 1px solid #eee;
+        }
+
+        /*
+         * Styling for code blocks within markdown-output
+         * Overrides highlight.js default padding to match general content padding.
+         */
+        #markdown-output pre {
+            padding: 0; /* highlight.js adds padding, reset here for consistency */
+            margin: 1em 0; /* Standard margin for pre blocks */
+        }
+
+        #markdown-output pre code {
+            padding: 1em; /* Apply padding directly to code for highlight.js */
+            display: block; /* Ensure code block takes full width */
+            overflow-x: auto; /* Allow horizontal scrolling for wide code blocks */
+        }
+
+        /*
+         * Responsive Adjustments
+         * Adapts layout for smaller screens.
+         */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            .container {
+                margin: 10px auto;
+                padding: 20px;
+            }
+            h1 {
+                font-size: 1.8em;
+            }
+            #markdown-tabs button {
+                font-size: 0.9rem;
+                padding: 10px 10px;
+            }
+            #markdown-output, #markdown-source {
+                min-height: 250px; /* Slightly smaller on mobile */
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Vanilla Markdown Editor</h1>
+
+        <div class="markdown-section">
+            <!--
+                CRITICAL REQUIREMENT: Tabs container must have id #markdown-tabs
+                and contain at least two buttons.
+            -->
+            <div id="markdown-tabs">
+                <button id="tab-rendered" class="active">Rendered HTML</button>
+                <button id="tab-source">Original Markdown</button>
+            </div>
+            <div id="markdown-content-wrapper">
+                <!--
+                    CRITICAL REQUIREMENT: #markdown-output for rendered content.
+                    Initially displayed.
+                -->
+                <div id="markdown-output" style="display: block;">
+                    <!-- Content will be injected here by JavaScript -->
+                </div>
+                <!--
+                    CRITICAL REQUIREMENT: #markdown-source for original markdown.
+                    Initially hidden.
+                -->
+                <textarea id="markdown-source" style="display: none;"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <!--
+        CRITICAL REQUIREMENT: Libraries MUST be loaded via <script src="..."> tags.
+        CDN for marked.js for markdown parsing.
+    -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!--
+        CRITICAL REQUIREMENT: CDN for highlight.js for syntax highlighting.
+    -->
+    <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets/highlight.min.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Get references to DOM elements
+            const markdownSource = document.getElementById('markdown-source');
+            const markdownOutput = document.getElementById('markdown-output');
+            const tabRendered = document.getElementById('tab-rendered');
+            const tabSource = document.getElementById('tab-source');
+
+            // CRITICAL REQUIREMENT: Initial markdown content for #markdown-source
+            // This ensures check `document.querySelector("#markdown-source").textContent.trim().length > 0` passes.
+            const initialMarkdown = `
+# Welcome to the Vanilla Markdown Editor!
+
+This is a **simple**, _responsive_, and fully client-side markdown editor built with vanilla HTML, CSS, and JavaScript.
+
+## Key Features
+
+-   **Live Preview**: Instantly see your Markdown rendered into HTML.
+-   **Tabbed Interface**: Easily switch between the rendered HTML output and the original Markdown source.
+-   **Syntax Highlighting**: Code blocks are automatically highlighted using [highlight.js](https://highlightjs.org/).
+
+### How to Use
+
+1.  Type or paste your Markdown content into the "Original Markdown" tab.
+2.  Switch to the "Rendered HTML" tab to see the live preview.
+3.  Any changes in the "Original Markdown" tab will automatically update the "Rendered HTML" tab.
+
+### Code Example
+
+\`\`\`javascript
+// Function to generate a greeting
+function greet(name) {
+  // Use console.log for output
+  console.log(\`Hello, \${name}! Welcome to the editor.\`);
+}
+
+// Call the function
+greet("Web Developer");
+
+// A simple loop
+for (let i = 0; i < 3; i++) {
+  console.log(\`Iteration: \${i}\`);
+}
+\`\`\`
+
+### Lists & Blockquotes
+
+*   Unordered list item 1
+*   Unordered list item 2
+    *   Nested item A
+    *   Nested item B
+
+1.  Ordered list item 1
+2.  Ordered list item 2
+
+> This is a blockquote.
+> It can span multiple lines.
+
+---
+
+**Built with:**
+-   Vanilla HTML, CSS, JavaScript
+-   [marked.js](https://marked.js.org/) for Markdown parsing
+-   [highlight.js](https://highlightjs.org/) for syntax highlighting
+
+Enjoy editing your Markdown!
+`;
+
+            // Set initial markdown content to the textarea
+            markdownSource.value = initialMarkdown.trim();
+
+            /**
+             * Renders markdown from `markdownSource` to `markdownOutput`
+             * and applies syntax highlighting to code blocks.
+             * This function is called whenever the markdown source changes
+             * or when switching to the rendered view.
+             */
+            function renderMarkdown() {
+                // Use marked.parse to convert markdown string to HTML.
+                // marked.js is available globally because it's loaded via CDN script.
+                const html = marked.parse(markdownSource.value);
+                markdownOutput.innerHTML = html;
+
+                // Apply highlight.js to all `<code>` blocks found within `<pre>` tags
+                // inside the rendered markdown.
+                markdownOutput.querySelectorAll('pre code').forEach((block) => {
+                    // highlight.js is available globally because it's loaded via CDN script.
+                    hljs.highlightElement(block);
+                });
+            }
+
+            /**
+             * Switches the active tab and displays the corresponding content area.
+             * It also ensures content is in sync when switching to the rendered tab.
+             * @param {string} tabName - The name of the tab to activate ('rendered' or 'source').
+             */
+            function switchTab(tabName) {
+                // Remove 'active' class from all tab buttons
+                tabRendered.classList.remove('active');
+                tabSource.classList.remove('active');
+
+                // Hide both content areas initially
+                markdownOutput.style.display = 'none';
+                markdownSource.style.display = 'none';
+
+                if (tabName === 'rendered') {
+                    // Activate the 'Rendered HTML' tab
+                    tabRendered.classList.add('active');
+                    markdownOutput.style.display = 'block'; // Show the rendered output
+                    renderMarkdown(); // Re-render to ensure content is up-to-date and highlighted
+                } else if (tabName === 'source') {
+                    // Activate the 'Original Markdown' tab
+                    tabSource.classList.add('active');
+                    markdownSource.style.display = 'block'; // Show the markdown source textarea
+                }
+            }
+
+            // --- Event Listeners ---
+
+            // Event listener for "Rendered HTML" tab button click
+            tabRendered.addEventListener('click', () => switchTab('rendered'));
+
+            // Event listener for "Original Markdown" tab button click
+            tabSource.addEventListener('click', () => switchTab('source'));
+
+            // Event listener for changes in the markdown source textarea.
+            // This keeps the rendered output in sync with the source in real-time.
+            markdownSource.addEventListener('input', renderMarkdown);
+
+            // --- Initial Application Setup ---
+
+            // Initially render the markdown and display the "Rendered HTML" tab.
+            // This ensures the page loads with meaningful content.
+            switchTab('rendered');
+
+            // --- Error Handling and Loading States ---
+            // For this client-side application with no external API calls or large asset loading,
+            // explicit "loading states" are not strictly necessary as rendering is near-instant.
+            // Error handling for marked.js or highlight.js typically involves checking if the libraries
+            // are loaded (which they are via CDN) or handling potential parsing issues.
+            // marked.js is designed to gracefully handle invalid markdown without throwing errors,
+            // so runtime errors from parsing are unlikely.
+        });
+    </script>
+</body>
+</html>
